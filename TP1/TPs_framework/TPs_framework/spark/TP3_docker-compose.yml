@@ -1,0 +1,29 @@
+services:
+  spark-master:
+    build: .
+    container_name: spark-master
+    networks:
+      - network1
+    ports:
+      - "9180:8080"
+      - "7077:7077"
+      - "4040:4040"
+      - "7003:7000"
+      - "18080:18080"
+    volumes:
+       - ./apps:/opt/spark-apps
+       - ./data:/opt/spark-data
+       - ./spark-logs:/opt/spark/spark-events
+    environment:
+      - SPARK_DRIVER_MEMORY=1G
+      - SPARK_EXECUTOR_MEMORY=1G
+      - SPARK_WORKER_CORES=2
+      - SPARK_WORKER_MEMORY=1G
+      - SPARK_LOCAL_IP=spark-master
+      - SPARK_WORKLOAD=master
+
+  
+networks:
+  network1:
+    name: mynetwork
+    driver: bridge

@@ -1,0 +1,1 @@
+docker exec spark-master spark-submit --master spark://spark-master:7077 --driver-memory 1G --executor-memory 1G  --conf "spark.eventLog.enabled=true" --conf "spark.eventLog.dir=file:/tmp/spark-events" --num-executors 1 --executor-cores 2 --total-executor-cores 2 TP4_Exercice1_SparkStreaming_part1.py producer 9999

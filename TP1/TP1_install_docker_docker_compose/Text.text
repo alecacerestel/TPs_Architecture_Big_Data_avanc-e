@@ -1,0 +1,62 @@
+dc-1-test
+    contenedor alpine simple para prueba
+
+dc-2-app
+    app flask con redis con diferentes configuraciones
+
+dc-3-volumes
+    la misma app pero con volumenes más persistentes
+
+
+que es MyAlpine
+
+que hace el archivo post-get.sh
+
+1. Prueba de test basico 
+dc-1-test
+    contenedor alpine simple para prueba
+
+que debo hacer
+    voy a donde tengo el archivo
+    uso el comando docker-compose up
+    docker exec MyAlpine ps aux
+
+    y luego para bajarlo docker-compose down para bajarlo 
+    docker-compose stop para pararlo
+    docker-compose start para que siga de nuevo
+
+2. App Flask + Redis    dc-2-application
+    voy a donde tengo el archivo
+    docker-compose -f
+    docker-compose_1.yml up -d
+
+    espero y luego verifico con docker ps
+
+    como verifico que la app funciona? 
+    http://localhost:8000
+
+    la bajo con 
+    docker-compose -f docker-compose_1.yml down
+    con esto pruebo y bajo la primera imagen 
+
+    ahora vamos a levantar la segunda
+    docker-compose -f docker-compose_2.yml up -d
+
+    para ver el estado hago docker ps
+    veo la app en http://localhost:8001
+    ahora lo bajo 
+    docker-compose -f docker-compose_2.yml down
+
+ahora configugro los volumenes
+pero antes cambio la ruta
+
+se llama dc-3-volumes
+    docker-compose up -d
+    docker ps
+
+
+
+para jugar en redis:
+    docker exec -it dc-2-application-redis-1 redis-cli   (me permite acceder)
+
+    

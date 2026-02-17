@@ -1,0 +1,34 @@
+version: '3'
+services:
+  app:
+    build: .
+    image: flask-redis:1.0
+    environment:
+      - FLASK_ENV=development
+    ports:
+      - 8080:5000
+    networks:
+      - backend
+      - frontend
+    volumes:
+      - dbdata:/database
+  redis:
+    image: redis:4.0.11-alpine
+    networks:
+      - backend
+    volumes:
+      - dbdata:/data
+
+networks:
+  backend:
+  frontend:
+
+volumes:
+  dbdata:
+    driver: local
+    driver_opts:
+      type: 'none'
+      o: 'bind'
+      device: 'C:\Users\Alejandro\Documents\Cosas_Universidad\Doble_Titulo\Dasci_Brest\DataEngineer\Advanced Big Data\TP1\TP1_install_docker_docker_compose\TP1_install_docker_docker_compose\dc-3-volumes\data'
+      # I put my rute here
+
