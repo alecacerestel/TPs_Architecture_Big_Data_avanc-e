@@ -1,0 +1,28 @@
+PROMPT 5: Batch Layer (La Verdad Histórica)
+Aquí cerramos el ciclo Lambda. Procesamos los datos que guardamos en Parquet en el paso anterior.
+
+    Role: Act as a Big Data Engineer.
+    Objective: Implement the Batch Layer job (batch_job.py).
+    Context: This job runs once a day (simulated) to fix errors in the speed layer and provide deep analytics.
+    Input: The "Master Dataset" (Parquet files) stored in /opt/datalake/raw/ by the Speed Layer.
+    Output: Cassandra table traffic_history.
+
+    Requirements:
+
+        Logic:
+
+            Read the Parquet files.
+
+            Aggregation: Group by street_name. Calculate:
+
+                avg_daily_speed (Average of speed).
+
+                violation_count (Count of rows where speed > limit).
+
+            Add the current date as record_date.
+
+        Writing: Save the aggregated results to Cassandra table traffic_history.
+
+        Optimization: Explain why reading from Parquet is better than reading from Cassandra for this task.
+
+Deliverable: The batch_job.py script and instructions on how to trigger it manually.

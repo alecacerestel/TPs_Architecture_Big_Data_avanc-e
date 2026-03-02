@@ -1,0 +1,229 @@
+https://data.rennesmetropole.fr/explore/dataset/etat-du-trafic-en-temps-reel/information/?location=14,48.11288,-1.63503&basemap=0a029a
+
+PROMPT 1: Infraestructura (La Fundación Sólida)
+Este prompt asegura que los contenedores no mueran por falta de memoria y que se vean entre sí correctamente.
+
+    Role: Act as a Senior DevOps & Big Data Architect.
+    Objective: Build a production-ready docker-compose.yml for a Lambda Architecture.
+    Tech Stack:
+
+        Zookeeper & Kafka (Confluent Image cp-kafka:7.x): For message ingestion.
+
+        Spark Master & Worker (Bitnami or customized image): Must include Python 3.9+ and Java 11.
+
+        Cassandra (v4.x): Serving layer database.
+
+        Grafana (Latest): Visualization.
+
+    Specific Requirements (Do not overlook):
+
+        Network: Define a custom bridge network data-pipeline-net. All services must be on this network.
+
+        Dependencies: Use healthcheck blocks. Specifically, ensure kafka waits for zookeeper, and spark-worker waits for spark-master.
+
+        Persistence:
+
+            Mount volumes for Kafka logs (/var/lib/kafka/data).
+
+            Mount volumes for Cassandra data (/var/lib/cassandra).
+
+            Crucial: Create a shared volume ./datalake mounted to /opt/datalake in the Spark containers. This will simulate our HDFS for the Batch Layer.
+
+        Configuration:
+
+            Expose standard ports (9092, 8080, 7077, 9042, 3000).
+
+            Set KAFKA_ADVERTISED_LISTENERS correctly so the host machine can send data, but Spark containers can also read it internally.
+
+            Set Cassandra JVM options to limit heap size (e.g., MAX_HEAP_SIZE=512M) to prevent crashing a personal laptop.
+
+Deliverable:
+
+    The complete docker-compose.yml file.
+
+    A requirements.txt file for the local Python environment (for the producer script).
+
+    The specific command to launch the stack in "detached mode" and how to check the logs of a specific container. This should be easier to understand use a level B1 of english
+
+    # Start all containers (fresh start - ALWAYS use this, never plain "up -d")
+    docker-compose -f Etat-du-trafic-en-temps-reel-Rennes-Metropole/docker-compose.yml up -d
+
+    # Check status of all containers
+    docker-compose -f Etat-du-trafic-en-temps-reel-Rennes-Metropole/docker-compose.yml ps
+
+    # Kafka logs
+    docker-compose -f Etat-du-trafic-en-temps-reel-Rennes-Metropole/docker-compose.yml logs -f kafka
+
+    # Spark Master logs
+    docker-compose -f Etat-du-trafic-en-temps-reel-Rennes-Metropole/docker-compose.yml logs -f spark-master
+
+    # Zookeeper logs
+    docker-compose -f Etat-du-trafic-en-temps-reel-Rennes-Metropole/docker-compose.yml logs -f zookeeper
+
+    # STOP all containers - ALWAYS use -v to delete volumes
+    # Without -v, Kafka will fail next time with "Cluster ID mismatch" error
+    docker-compose -f Etat-du-trafic-en-temps-reel-Rennes-Metropole/docker-compose.yml down -v
+
+    # After starting, create Kafka topic (only needed once per fresh start)
+    docker exec etat-du-trafic-en-temps-reel-rennes-metropole-kafka-1 kafka-topics --create --bootstrap-server localhost:9092 --topic rennes_traffic --partitions 3 --replication-factor 1
+
+    # Run the producer (use port 29092 for external connections from host machine)
+    cd Etat-du-trafic-en-temps-reel-Rennes-Metropole
+    python producer.py
+
+    Web Interfaces Available:
+        Spark Master UI: http://localhost:8080
+        Spark Worker UI: http://localhost:8081
+        Grafana: http://localhost:3000 (admin/admin)
+        Kafka: localhost:9092
+        Cassandra: localhost:9042
+
+PROMPT 2: Ingesta de Datos (El Productor Resiliente)
+Este prompt obliga a manejar la estructura JSON real de Rennes y errores de red.
+
+Role: Act as a Python Data Engineer.
+Objective: Create a robust Data Producer (producer.py) for the Rennes Traffic API.
+Context: We are feeding the "Speed Layer" and "Batch Layer" simultaneously via Kafka.
+Source API: https://data.rennesmetropole.fr/api/explore/v2.1/catalog/datasets/etat-du-trafic-en-temps-reel/records?limit=100 (Using v2 API for cleaner JSON).
+
+Requirements:
+
+    Library: Use kafka-python or confluent-kafka.
+
+    Logic:
+
+        Fetch data every 3 minutes.
+
+        Data Cleaning: Iterate through the results. Handle missing keys using .get().
+
+        Schema Extraction: Create a flat JSON dictionary with exactly these keys: timestamp (current time), street_name (from denominacion), current_speed, speed_limit, lat, lon, status (traffic status).
+
+        Serialization: Ensure the payload is encoded to UTF-8 JSON before sending.
+
+    Robustness:
+
+        Wrap the API call in a try-except block. If the API fails, print a log but DO NOT stop the script. Wait and retry in the next cycle.
+
+        Use a logging format (e.g., [INFO] 2026-02-13... Sent 45 records).
+
+    Configuration: Do not hardcode the Kafka broker address. Use os.getenv('KAFKA_BROKER', 'localhost:9092').
+
+Deliverable: The Python script and instructions on how to create the Kafka topic rennes_traffic manually inside the container if auto-creation fails.
+
+
+PROMPT 3: Modelado de Datos (Cassandra Expert)
+Aquí definimos la diferencia entre datos "calientes" (Speed) y "fríos" (Batch).
+
+    Role: Act as a NoSQL Data Architect.
+    Objective: Design the Cassandra Schema for a Lambda Architecture.
+    Context: We need two views of the data: Real-time (Snapshot) and Historical (Batch).
+
+    Requirements:
+
+    Keyspace: Create traffic_keyspace with SimpleStrategy and replication factor 1 (for dev).
+
+    Table 1: Speed Layer (traffic_realtime)
+
+        Goal: Show the latest status of each street on a map.
+
+        Modeling: The Primary Key must allow overwriting or quick retrieval by street.
+
+        Columns: street_name (PK), last_updated, speed, limit, status_color, lat, lon.
+
+    Table 2: Batch Layer (traffic_history)
+
+        Goal: Show historical trends per day.
+
+        Modeling: We need to query by street and range by date.
+
+        Columns: street_name (Partition Key), record_date (Clustering Key), avg_speed, violation_count.
+
+        Ordering: Cluster by record_date DESCENDING (newest first).
+
+Deliverable: A single init.cql script and the command to execute it using docker exec -it <container> cqlsh.
+
+
+PROMPT 4: Speed Layer (Spark Streaming)
+Este es el más difícil. Necesitamos gestionar paquetes Maven y latencia.
+
+    Role: Act as a Spark Streaming Expert.
+    Objective: Implement the Speed Layer using PySpark Structured Streaming.
+    Input: Kafka topic rennes_traffic.
+    Output: Cassandra table traffic_realtime AND local Parquet files (Raw Data Archival).
+
+    Requirements:
+
+        Session Setup: Provide the SparkSession builder code including the necessary Maven coordinates for Kafka (spark-sql-kafka-0-10) and Cassandra (spark-cassandra-connector).
+
+        Logic:
+
+            Read from Kafka.
+
+            Parse JSON using a strictly defined StructType schema.
+
+            Transformation: Add a column color: IF current_speed > speed_limit THEN 'RED' ELSE 'GREEN'.
+
+        Dual Output (The Lambda Requirement):
+
+            Stream 1 (Serving): Write the transformed dataframe to Cassandra traffic_realtime. Use .format("org.apache.spark.sql.cassandra") and outputMode("update") or foreachBatch.
+
+            Stream 2 (Master Dataset): Write the raw data to the shared volume /opt/datalake/raw/ in Parquet format, partitioned by date. Use checkpointLocation to ensure no data loss.
+
+Deliverable: The speed_layer.py script and the exact spark-submit command handling the dependencies.
+
+
+PROMPT 5: Batch Layer (La Verdad Histórica)
+Aquí cerramos el ciclo Lambda. Procesamos los datos que guardamos en Parquet en el paso anterior.
+
+    Role: Act as a Big Data Engineer.
+    Objective: Implement the Batch Layer job (batch_job.py).
+    Context: This job runs once a day (simulated) to fix errors in the speed layer and provide deep analytics.
+    Input: The "Master Dataset" (Parquet files) stored in /opt/datalake/raw/ by the Speed Layer.
+    Output: Cassandra table traffic_history.
+
+    Requirements:
+
+        Logic:
+
+            Read the Parquet files.
+
+            Aggregation: Group by street_name. Calculate:
+
+                avg_daily_speed (Average of speed).
+
+                violation_count (Count of rows where speed > limit).
+
+            Add the current date as record_date.
+
+        Writing: Save the aggregated results to Cassandra table traffic_history.
+
+        Optimization: Explain why reading from Parquet is better than reading from Cassandra for this task.
+
+Deliverable: The batch_job.py script and instructions on how to trigger it manually.
+
+
+PROMPT 6: Visualización (El resultado final)
+Grafana puede ser confuso con Cassandra. Este prompt aclara el plugin y la query.
+
+    Role: Act as a Monitoring & Visualization Expert.
+    Objective: Connect Grafana to Cassandra and build the Dashboard.
+
+    Requirements:
+
+        Datasource: Explain which plugin to install (likely HadesArchitect Cassandra or standard MySQL if using a connector/Presto, but stick to the simplest Cassandra plugin).
+
+        Panel A (Real-time Map):
+
+            Use the "Geomap" visualization.
+
+            Query: SELECT lat, lon, status_color FROM traffic_keyspace.traffic_realtime;
+
+            Config: Show how to map the 'RED'/'GREEN' values to dot colors.
+
+        Panel B (Historical Stats):
+
+            Use a "Time Series" or "Bar Chart".
+
+            Query: SELECT record_date, avg_speed FROM traffic_keyspace.traffic_history WHERE street_name = 'Rue de Fougères'; (Example street).
+
+Deliverable: Step-by-step configuration guide.

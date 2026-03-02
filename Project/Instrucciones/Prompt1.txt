@@ -1,0 +1,77 @@
+PROMPT 1: Infraestructura (La Fundación Sólida)
+Este prompt asegura que los contenedores no mueran por falta de memoria y que se vean entre sí correctamente.
+
+    Role: Act as a Senior DevOps & Big Data Architect.
+    Objective: Build a production-ready docker-compose.yml for a Lambda Architecture.
+    Tech Stack:
+
+        Zookeeper & Kafka (Confluent Image cp-kafka:7.x): For message ingestion.
+
+        Spark Master & Worker (Bitnami or customized image): Must include Python 3.9+ and Java 11.
+
+        Cassandra (v4.x): Serving layer database.
+
+        Grafana (Latest): Visualization.
+
+    Specific Requirements (Do not overlook):
+
+        Network: Define a custom bridge network data-pipeline-net. All services must be on this network.
+
+        Dependencies: Use healthcheck blocks. Specifically, ensure kafka waits for zookeeper, and spark-worker waits for spark-master.
+
+        Persistence:
+
+            Mount volumes for Kafka logs (/var/lib/kafka/data).
+
+            Mount volumes for Cassandra data (/var/lib/cassandra).
+
+            Crucial: Create a shared volume ./datalake mounted to /opt/datalake in the Spark containers. This will simulate our HDFS for the Batch Layer.
+
+        Configuration:
+
+            Expose standard ports (9092, 8080, 7077, 9042, 3000).
+
+            Set KAFKA_ADVERTISED_LISTENERS correctly so the host machine can send data, but Spark containers can also read it internally.
+
+            Set Cassandra JVM options to limit heap size (e.g., MAX_HEAP_SIZE=512M) to prevent crashing a personal laptop.
+
+Deliverable:
+
+    The complete docker-compose.yml file.
+
+    A requirements.txt file for the local Python environment (for the producer script).
+
+    The specific command to launch the stack in "detached mode" and how to check the logs of a specific container. This should be easier to understand use a level B1 of english
+
+    # Start all containers (fresh start - ALWAYS use this, never plain "up -d")
+    docker-compose -f Etat-du-trafic-en-temps-reel-Rennes-Metropole/docker-compose.yml up -d
+
+    # Check status of all containers
+    docker-compose -f Etat-du-trafic-en-temps-reel-Rennes-Metropole/docker-compose.yml ps
+
+    # Kafka logs
+    docker-compose -f Etat-du-trafic-en-temps-reel-Rennes-Metropole/docker-compose.yml logs -f kafka
+
+    # Spark Master logs
+    docker-compose -f Etat-du-trafic-en-temps-reel-Rennes-Metropole/docker-compose.yml logs -f spark-master
+
+    # Zookeeper logs
+    docker-compose -f Etat-du-trafic-en-temps-reel-Rennes-Metropole/docker-compose.yml logs -f zookeeper
+
+    # STOP all containers - ALWAYS use -v to delete volumes
+    # Without -v, Kafka will fail next time with "Cluster ID mismatch" error
+    docker-compose -f Etat-du-trafic-en-temps-reel-Rennes-Metropole/docker-compose.yml down -v
+
+    # After starting, create Kafka topic (only needed once per fresh start)
+    docker exec etat-du-trafic-en-temps-reel-rennes-metropole-kafka-1 kafka-topics --create --bootstrap-server localhost:9092 --topic rennes_traffic --partitions 3 --replication-factor 1
+
+    # Run the producer (use port 29092 for external connections from host machine)
+    cd Etat-du-trafic-en-temps-reel-Rennes-Metropole
+    python producer.py
+
+    Web Interfaces Available:
+        Spark Master UI: http://localhost:8080
+        Spark Worker UI: http://localhost:8081
+        Grafana: http://localhost:3000 (admin/admin)
+        Kafka: localhost:9092
+        Cassandra: localhost:9042

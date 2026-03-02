@@ -1,0 +1,25 @@
+PROMPT 6: Visualización (El resultado final)
+Grafana puede ser confuso con Cassandra. Este prompt aclara el plugin y la query.
+
+    Role: Act as a Monitoring & Visualization Expert.
+    Objective: Connect Grafana to Cassandra and build the Dashboard.
+
+    Requirements:
+
+        Datasource: Explain which plugin to install (likely HadesArchitect Cassandra or standard MySQL if using a connector/Presto, but stick to the simplest Cassandra plugin).
+
+        Panel A (Real-time Map):
+
+            Use the "Geomap" visualization.
+
+            Query: SELECT lat, lon, status_color FROM traffic_keyspace.traffic_realtime;
+
+            Config: Show how to map the 'RED'/'GREEN' values to dot colors.
+
+        Panel B (Historical Stats):
+
+            Use a "Time Series" or "Bar Chart".
+
+            Query: SELECT record_date, avg_speed FROM traffic_keyspace.traffic_history WHERE street_name = 'Rue de Fougères'; (Example street).
+
+Deliverable: Step-by-step configuration guide.

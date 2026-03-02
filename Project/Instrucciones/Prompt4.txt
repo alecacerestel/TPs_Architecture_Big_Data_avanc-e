@@ -1,0 +1,28 @@
+PROMPT 4: Speed Layer (Spark Streaming)
+Este es el más difícil. Necesitamos gestionar paquetes Maven y latencia.
+
+    Role: Act as a Spark Streaming Expert.
+    Objective: Implement the Speed Layer using PySpark Structured Streaming.
+    Input: Kafka topic rennes_traffic.
+    Output: Cassandra table traffic_realtime AND local Parquet files (Raw Data Archival).
+
+    Requirements:
+
+        Session Setup: Provide the SparkSession builder code including the necessary Maven coordinates for Kafka (spark-sql-kafka-0-10) and Cassandra (spark-cassandra-connector).
+
+        Logic:
+
+            Read from Kafka.
+
+            Parse JSON using a strictly defined StructType schema.
+
+            Transformation: Add a column color: IF current_speed > speed_limit THEN 'RED' ELSE 'GREEN'.
+
+        Dual Output (The Lambda Requirement):
+
+            Stream 1 (Serving): Write the transformed dataframe to Cassandra traffic_realtime. Use .format("org.apache.spark.sql.cassandra") and outputMode("update") or foreachBatch.
+
+            Stream 2 (Master Dataset): Write the raw data to the shared volume /opt/datalake/raw/ in Parquet format, partitioned by date. Use checkpointLocation to ensure no data loss.
+
+Deliverable: The speed_layer.py script and the exact spark-submit command handling the dependencies.
+

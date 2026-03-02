@@ -1,0 +1,31 @@
+PROMPT 2: Ingesta de Datos (El Productor Resiliente)
+Este prompt obliga a manejar la estructura JSON real de Rennes y errores de red.
+
+Role: Act as a Python Data Engineer.
+Objective: Create a robust Data Producer (producer.py) for the Rennes Traffic API.
+Context: We are feeding the "Speed Layer" and "Batch Layer" simultaneously via Kafka.
+Source API: https://data.rennesmetropole.fr/api/explore/v2.1/catalog/datasets/etat-du-trafic-en-temps-reel/records?limit=100 (Using v2 API for cleaner JSON).
+
+Requirements:
+
+    Library: Use kafka-python or confluent-kafka.
+
+    Logic:
+
+        Fetch data every 3 minutes.
+
+        Data Cleaning: Iterate through the results. Handle missing keys using .get().
+
+        Schema Extraction: Create a flat JSON dictionary with exactly these keys: timestamp (current time), street_name (from denominacion), current_speed, speed_limit, lat, lon, status (traffic status).
+
+        Serialization: Ensure the payload is encoded to UTF-8 JSON before sending.
+
+    Robustness:
+
+        Wrap the API call in a try-except block. If the API fails, print a log but DO NOT stop the script. Wait and retry in the next cycle.
+
+        Use a logging format (e.g., [INFO] 2026-02-13... Sent 45 records).
+
+    Configuration: Do not hardcode the Kafka broker address. Use os.getenv('KAFKA_BROKER', 'localhost:9092').
+
+Deliverable: The Python script and instructions on how to create the Kafka topic rennes_traffic manually inside the container if auto-creation fails.

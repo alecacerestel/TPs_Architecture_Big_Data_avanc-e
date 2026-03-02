@@ -1,0 +1,39 @@
+PROMPT 3: Modelado de Datos (Cassandra Expert)
+Aquí definimos la diferencia entre datos "calientes" (Speed) y "fríos" (Batch).
+
+    Role: Act as a NoSQL Data Architect.
+    Objective: Design the Cassandra Schema for a Lambda Architecture.
+    Context: We need two views of the data: Real-time (Snapshot) and Historical (Batch).
+
+    Requirements:
+
+    Keyspace: Create traffic_keyspace with SimpleStrategy and replication factor 1 (for dev).
+
+    Table 1: Speed Layer (traffic_realtime)
+
+        Goal: Show the latest status of each street on a map.
+
+        Modeling: The Primary Key must allow overwriting or quick retrieval by street.
+
+        Columns: street_name (PK), last_updated, speed, limit, status_color, lat, lon.
+
+    Table 2: Batch Layer (traffic_history)
+
+        Goal: Show historical trends per day.
+
+        Modeling: We need to query by street and range by date.
+
+        Columns: street_name (Partition Key), record_date (Clustering Key), avg_speed, violation_count.
+
+        Ordering: Cluster by record_date DESCENDING (newest first).
+
+Deliverable: A single init.cql script and the command to execute it using docker exec -it <container> cqlsh.
+
+
+
+# Copiar y ejecutar el schema completo
+docker cp Etat-du-trafic-en-temps-reel-Rennes-Metropole/init.cql etat-du-trafic-en-temps-reel-rennes-metropole-cassandra-1:/init.cql
+docker exec etat-du-trafic-en-temps-reel-rennes-metropole-cassandra-1 cqlsh -f /init.cql
+
+# Abrir la consola de Cassandra manualmente
+docker exec -it etat-du-trafic-en-temps-reel-rennes-metropole-cassandra-1 cqlsh
